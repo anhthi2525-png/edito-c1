@@ -465,7 +465,7 @@ porter plainte contre qqn = kiện, tố cáo ai|☝️|
 la présomption d’innocence = nguyên tắc suy đoán vô tội|😇|Presumption of innocence
 la preuve = bằng chứng|🧾|Evidence (law)
 relaxer un(e) prévenu(e) = tha bổng bị cáo|🔓|
-le réquisitoire = bản luận tội, cáo trạng|📕|
+le réquisitoire = lời luận tội của công tố viên|📕|
 subir un préjudice = bị thiệt hại|📉|
 accéder à la restauration = đạt được sự phục hồi (sau tổn thương)|🌤️|
 l’apaisement (m.) = sự xoa dịu|😌|
@@ -600,7 +600,7 @@ chambouler = làm xáo trộn (thân mật)|🌀|
 innover = đổi mới, sáng tạo|💡|
 la métamorphose = sự biến hình, lột xác|🦋|Metamorphosis
 modifier = sửa đổi|✏️|
-muter = biến đổi, đột biến|🧬|
+muter = biến đổi, đột biến; thuyên chuyển (công tác)|🧬|
 la mutation = sự biến đổi, đột biến|🧬|Mutation
 refonder = xây dựng lại từ nền tảng|🏗️|
 une refondation = sự tái lập, xây lại nền tảng|🧱|
@@ -628,7 +628,7 @@ ressentir un malaise = cảm thấy bất ổn, khó chịu|😣|
 une rupture = sự đổ vỡ, cắt đứt|💔|
 saisir une opportunité = nắm lấy cơ hội|🤲|
 la saturation = sự quá tải, bão hoà|🧽|
-la tuile = chuyện xui bất ngờ (thân mật)|🧱|`],
+la tuile = chuyện xui bất ngờ (thân mật; nghĩa gốc: viên ngói)|🧱|`],
 ["Unité 3 · Thay đổi: khát vọng, chìa khoá và rào cản",`
 aller vers un mieux-être = hướng tới cuộc sống tốt hơn|🌞|
 améliorer sa qualité de vie = nâng cao chất lượng sống|🏡|
@@ -705,7 +705,7 @@ la déshydratation = sự mất nước|🚱|Dehydration
 le mercure grimpe = nhiệt độ tăng vọt|🌡️||ex
 le pic de chaleur = đỉnh nóng|📈|
 la vague de chaleur = đợt nắng nóng|🌊|Heat wave
-le stress thermique = sốc nhiệt, căng thẳng do nhiệt|🤒|Heat stress
+le stress thermique = căng thẳng nhiệt (cơ thể quá tải vì nóng)|🤒|Heat stress
 l’aridité des sols (f.) = sự khô cằn của đất|🏜️|Desertification
 l’arrosage (m.) = việc tưới nước|🚿|Irrigation
 l’aspersion (f.) = tưới phun mưa|💦|Irrigation sprinkler
@@ -1237,7 +1237,7 @@ l’expérience (f.) = kinh nghiệm|🛠️|
 l’expertise (f.) = chuyên môn sâu|🎯|Expert
 le savoir = tri thức|📚|Knowledge
 les connaissances (f.) = kiến thức|💡|Knowledge
-avancer l’âge de la retraite = hạ tuổi nghỉ hưu, cho nghỉ sớm hơn|⏪|
+avancer l’âge de la retraite = cho nghỉ hưu sớm hơn, hạ tuổi nghỉ hưu|⏪|
 reculer l’âge de la retraite = lùi tuổi nghỉ hưu, nghỉ muộn hơn|⏩|
 relever l’âge de la retraite = nâng tuổi nghỉ hưu|⬆️|Retirement age
 avoir une petite retraite = có lương hưu ít ỏi|🪙|
@@ -1671,9 +1671,12 @@ const CLOZE = [
 ];
 const trHTML=c=>c&&c[3]?`<div class="tr"><p><b>EN</b>${esc(c[3][0])}</p><p><b>VI</b>${esc(c[3][1])}</p></div>`:'';
 const CLS={v:'động từ',adj:'tính từ',adv:'trạng từ',ex:'cụm từ',n:'danh từ'};
+// nouns whose article hides the gender; the French entry itself must not change, since progress is stored under it
+const GEN={};
+const gTag=(f,g)=>{for(const k in GEN)if(GEN[k].includes(f))g=k;return g?' · giống '+g:/^le\/la |^un\(e\)|m\.\/f\.|, (la|une|l’)|^l’\S+\((e|ne)\)|aire$|^l’(écoféministe|analphabète)$/.test(f)?' · giống đực / cái':''};
 function wclass(f,forced){
   if(forced&&forced!=='n')return{k:forced,t:forced==='v'?'cụm động từ':CLS[forced]};
-  if(forced==='n'||/^(le |la |les |le\/la |l’|un |une )/.test(f)){const g=/^le\/la |, la |\(m\.\/f\.\)|^la .* = le |^le .* = la /.test(f)?'':/^le |^un |\(m\.\)/.test(f)?'đực':/^la |^une |\(f\.\)/.test(f)?'cái':'';return{k:'n',t:'danh từ'+(g?' · giống '+g:'')}}
+  if(forced==='n'||/^(le |la |les |le\/la |l’|un |une )/.test(f)){const g=/^le\/la |, la |\(m\.\/f\.\)|^la .* = le |^le .* = la /.test(f)?'':/^le |^un |\(m\.\)/.test(f)?'đực':/^la |^une |\(f\.\)/.test(f)?'cái':'';return{k:'n',t:'danh từ'+gTag(f,g)}}
   if(/^(se |s’)/.test(f)||/^\S+(er|ir|re|oir)( |$)/.test(f)&&!/^(polaire|extraordinaire)/.test(f))return{k:'v',t:/ /.test(f.replace(/^(se |s’)/,'').replace(/ \(.*?\)/g,'').split(' = ')[0])?'cụm động từ':'động từ'};
   return{k:'adj',t:'tính từ'};
 }
@@ -2119,7 +2122,7 @@ function voyage(){
    <div class="qcard"><small>${q.label} · câu ${G.step+1}/${STEPS}</small>
     ${q.listen?`<div class="qprompt"><button class="bigspeak" id="replay" aria-label="Nghe lại">🔊</button></div>`:
       q.cloze?`<div class="qprompt cz">${esc(q.prompt).replace('___','<span class="gap">?</span>')}</div>`:
-      `${q.word&&q.word.em?`<div class="qemo2" data-ph="${esc(q.word.ph)}">${q.word.em}</div>`:''}<div class="qprompt">${q.k==='vf'?esc(q.word.vi):esc(q.prompt)}</div>${q.word?`<div class="qwt">${wtag(q.word)}</div>`:''}${q.sub?`<div class="qsub">${esc(q.sub)}</div>`:''}`}
+      `${q.word&&q.word.em?`<div class="qemo2" data-ph="${esc(q.word.ph)}">${q.word.em}</div>`:''}<div class="qprompt">${q.k==='vf'?esc(q.word.vi):esc(q.prompt)}</div>${q.word&&q.k!=='gender'?`<div class="qwt">${wtag(q.word)}</div>`:''}${q.sub?`<div class="qsub">${esc(q.sub)}</div>`:''}`}
    </div>
    <div class="copts ${q.opts.length===2?'two':''}">${q.opts.map((o,i)=>`<button class="copt" data-i="${i}"><kbd>${i+1}</kbd><span>${esc(o)}</span></button>`).join('')}</div>`;
   if(q.listen){say(q.speak);$('#replay').onclick=()=>say(q.speak)}
