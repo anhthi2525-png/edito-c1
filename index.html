@@ -2599,8 +2599,10 @@ new MutationObserver(ms=>{if(matchMedia('(prefers-reduced-motion: reduce)').matc
 addEventListener('claude:export',e=>e.detail.setRows('#stage',ALL.map(x=>({'Chủ đề':TOPICS[x.t].name,'Tiếng Pháp':x.fr,'Tiếng Việt':x.vi,'Đã thuộc':store.known[x.id]?'có':''}))));
 
 const start=d=>{if(d&&d.mode)state=Object.assign(state,d);else{const i=TOPICS.findIndex((t,i)=>pct(i)<FLAG);state.topic=i<0?'all':String(i)}render();centerCamp()};
+window.EDITO={ALL,TOPICS,esc,norm,strip,spk,say}; // cho tu-dien.js (tra từ điển)
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
 }
 </script>
+<script src="tu-dien.js"></script>
 </body>
 </html>
