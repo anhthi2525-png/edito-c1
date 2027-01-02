@@ -2,7 +2,7 @@
    Trang đưa các hàm cần dùng qua window.EDITO. Dữ liệu nằm ở tu-dien-data.js, chỉ tải khi người học tra từ lần đầu. */
 (()=>{
 const {ALL,TOPICS,esc,norm,strip,spk,say}=window.EDITO;
-const DATA=new URL('tu-dien-data.js',document.currentScript.src).href,VERBS=new URL('tu-dien-chia.js',document.currentScript.src).href;
+const DATA=new URL('tu-dien-data.js',document.currentScript.src).href,VERBS=new URL('tu-dien-chia.js',document.currentScript.src).href,SENT=new URL('tu-dien-vidu.js',document.currentScript.src).href;
 const css=document.createElement('style');
 css.textContent=`
 .dfab{position:fixed;right:max(16px,env(safe-area-inset-right));bottom:max(16px,env(safe-area-inset-bottom));z-index:8;border-radius:999px;box-shadow:0 6px 20px #0005;display:inline-flex;gap:8px;align-items:center;min-height:48px}
@@ -39,6 +39,10 @@ css.textContent=`
 .dsrc{font-size:13px;color:var(--mute);margin-top:14px!important}
 .dch{display:flex;gap:8px;flex-wrap:wrap}
 .dtap{cursor:pointer}
+.dvd{margin:12px 0}
+.dvx{display:flex;gap:10px;align-items:center;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--line)}
+.dvx:last-child{border-bottom:0}
+.dvx .dex{margin:0;min-width:0;font-size:16px}.dvx i{display:block;font-style:normal}.dvx span{font-size:15px}.dvx a{color:inherit;font-size:13px;white-space:nowrap}
 .dcj{margin:12px 0 4px}
 .dcj>summary,.dcj details>summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:700}
 .dcj summary::before{content:'▸';margin-right:8px;color:var(--mute)}.dcj details[open]>summary::before,details.dcj[open]>summary::before{content:'▾'}
@@ -81,7 +85,7 @@ function load(){
       if(f)for(let c of f.split(',')){const top=c[0]==='!';if(top)c=c.slice(1);
         const x=c[0]==='~'?c.slice(1):w.slice(0,w.length-(c.charCodeAt(0)-48))+c.slice(1);add(FORM,x,{e,top})}}
     delete window.DICT_RAW;
-    return loadVerbs();
+    return Promise.all([loadVerbs(),loadSent()]);
   }).catch(e=>{loading=null;E=null;throw e}));
 }
 // bảng chia nằm ở tệp riêng; tải lỗi thì từ điển vẫn dùng được, chỉ thiếu bảng
@@ -90,6 +94,13 @@ const loadVerbs=()=>new Promise(ok=>{const s=document.createElement('script');s.
   const d=window.DICT_CHIA;if(d){
     TP=d.t.split('\n').map(l=>{const [end,c]=l.split('\t');return{end,c:c.split('|').map(t=>t?t.split(',').map(x=>x==='-'?[]:x.split('/')):[])}});
     for(const l of d.v.split('\n')){const m=l.match(/^(.+) (\d+)(\D*)$/);VB.set(m[1],{t:TP[+m[2]],fl:m[3]})}}
+  ok()};document.head.append(s)});
+// câu ví dụ: cũng là tệp riêng, thiếu thì bỏ qua
+let SE=[],SX=new Map();
+const loadSent=()=>new Promise(ok=>{const s=document.createElement('script');s.src=SENT;s.onerror=ok;s.onload=()=>{
+  const d=window.DICT_VIDU;if(d){SE=d.s.split('\n').map(l=>l.split('\t'));
+    for(const l of d.w.split('\n')){const [w,a]=l.split('\t');SX.set(w,a.split(' ').map(x=>parseInt(x,36)))}
+    delete window.DICT_VIDU}
   ok()};document.head.append(s)});
 const parse=e=>e.p||(e.p=e.b.split('¦').map(b=>{const [h,...g]=b.split('¬'),[pos,gen]=h.split('°');
   return{pos,gen,g:g.map(x=>{const [t,...ex]=x.split('›');return{t,ex:ex.map(y=>y.split('‹'))}})}}));
@@ -215,7 +226,7 @@ const remember=w=>{try{localStorage.setItem(RK,JSON.stringify([w,...recent().fil
 const row=(e,w)=>`<button class="drow" data-dw="${esc(w||e.w)}"><b lang="fr">${esc(e.w)}</b><span>${esc(brief(e))}</span></button>`;
 const GEN={m:' · giống đực',f:' · giống cái',b:' · giống đực / cái'};
 const links=w=>{const u=encodeURIComponent(w.replace(/’/g,"'"));return `<div class="dln"><a href="https://fr.wiktionary.org/wiki/${encodeURIComponent(w)}" target="_blank" rel="noopener">Wiktionnaire ↗</a><a href="https://www.larousse.fr/dictionnaires/francais/${u}" target="_blank" rel="noopener">Larousse ↗</a><a href="https://translate.google.com/?sl=fr&tl=vi&text=${u}" target="_blank" rel="noopener">Google Dịch ↗</a></div>`};
-const SRC=`<p class="dsrc">Nghĩa và ví dụ lấy từ <a href="https://vi.wiktionary.org" target="_blank" rel="noopener">Wiktionary tiếng Việt</a>, phiên âm và dạng chia từ <a href="http://www.lexique.org" target="_blank" rel="noopener">Lexique</a>, bảng chia từ <a href="http://sarrazip.com/dev/verbiste.html" target="_blank" rel="noopener">Verbiste</a> (GNU GPL), đã rút gọn và bổ sung (<a href="https://creativecommons.org/licenses/by-sa/4.0/deed.vi" target="_blank" rel="noopener">CC BY-SA 4.0</a>).</p>`;
+const SRC=`<p class="dsrc">Nghĩa và ví dụ lấy từ <a href="https://vi.wiktionary.org" target="_blank" rel="noopener">Wiktionary tiếng Việt</a>, phiên âm và dạng chia từ <a href="http://www.lexique.org" target="_blank" rel="noopener">Lexique</a>, bảng chia từ <a href="http://sarrazip.com/dev/verbiste.html" target="_blank" rel="noopener">Verbiste</a> (GNU GPL), câu ví dụ một phần từ <a href="https://tatoeba.org" target="_blank" rel="noopener">Tatoeba</a> (<a href="https://creativecommons.org/licenses/by/2.0/deed.vi" target="_blank" rel="noopener">CC BY 2.0</a>), đã rút gọn và bổ sung (<a href="https://creativecommons.org/licenses/by-sa/4.0/deed.vi" target="_blank" rel="noopener">CC BY-SA 4.0</a>).</p>`;
 const mineHTML=(l,e)=>l.map(x=>`<div class="dme"><small>Trong bài · ${esc(TOPICS[x.t].name)}</small><b lang="fr">${esc(x.fr)}</b>: ${esc(x.vi)}</div>`).join('')+(e?e.bk.filter(b=>b[0]!==LEVEL&&!l.some(x=>x.vi===b[2])).slice(0,2).map(b=>`<div class="dme"><small>Trong Édito ${esc(b[0])}</small><b lang="fr">${esc(b[1])}</b>: ${esc(b[2])}</div>`).join(''):'');
 // câu ví dụ: mỗi từ tiếng Pháp chạm được để tra tiếp
 const entry=({e,from},want)=>`<div class="dent">${from?`<p class="dform"><b lang="fr">${esc(from)}</b> là một dạng của <b lang="fr">${esc(e.w)}</b></p>`:''}
@@ -224,10 +235,18 @@ const entry=({e,from},want)=>`<div class="dent">${from?`<p class="dform"><b lang
   ${meanings(e,from,want===true)}</div>`;
 const block=b=>`<p class="dpos">${esc(b.pos[0].toUpperCase()+b.pos.slice(1))}${GEN[b.gen]||''}</p><ol class="dg">${b.g.map(g=>`<li>${esc(g.t)}${g.ex.map(([a,v])=>`<span class="dex"><i lang="fr">${esc(a)}</i>: ${esc(v||'')}</span>`).join('')}</li>`).join('')}</ol>`;
 // động từ: nghĩa ngắn rồi tới bảng chia ngay, nghĩa đầy đủ ở dưới. Từ vừa là danh từ vừa là động từ (bouche, devoir): bảng đứng trước phần động từ.
+// in đậm từ đang tra trong câu, kể cả khi đã chia
+function mark(f,e){
+  const parts=e.w.replace(/^(se |s’|le |la |les |l’|un |une |des )/,'').split(' ').filter(x=>x.length>2||e.w.length<4);
+  const same=t=>{const w=tidy(t);return !!w&&(parts.includes(w)||exact(w).some(x=>x.e===e||parts.length&&/ |’/.test(e.w)&&parts.includes(x.e.k)))};
+  return f.split(/([\p{L}\p{M}]+(?:-[\p{L}\p{M}]+)*’?)/u).map((t,i)=>i%2&&same(t)?`<b>${esc(t)}</b>`:esc(t)).join('')}
+function exHTML(e,n){
+  const a=(SX.get(e.k)||[]).slice(0,n).map(i=>SE[i]).filter(Boolean);if(!a.length)return'';
+  return `<div class="dvd"><p class="dpos">Câu ví dụ</p>${a.map(([f,v,t])=>`<div class="dvx"><div class="dex"><i lang="fr">${mark(f,e)}</i><span>${esc(v)}${t?` <a href="https://tatoeba.org/vi/sentences/show/${esc(t)}" target="_blank" rel="noopener">Tatoeba ↗</a>`:''}</span></div>${spk(f)}</div>`).join('')}</div>`}
 function meanings(e,from,want){
-  const P=parse(e),t=verbHTML(e,from,want);if(!t)return P.map(block).join('');
+  const P=parse(e),t=verbHTML(e,from,want);if(!t)return block(P[0])+exHTML(e,3)+P.slice(1).map(block).join('');
   const k=Math.max(0,P.findIndex(b=>/động từ/.test(b.pos))),v=P[k];
-  return P.slice(0,k).map(block).join('')+`<p><b>${esc(v.pos[0].toUpperCase()+v.pos.slice(1))}:</b> ${esc(v.g.slice(0,3).map(g=>g.t).join('; '))}</p>`+t+P.slice(k).map(block).join('')}
+  return P.slice(0,k).map(block).join('')+`<p><b>${esc(v.pos[0].toUpperCase()+v.pos.slice(1))}:</b> ${esc(v.g.slice(0,3).map(g=>g.t).join('; '))}</p>`+exHTML(e,2)+t+P.slice(k).map(block).join('')}
 function showWord(s){
   const w=tidy(s),r=find(s);let h='';
   if(r.length){const se=/^(se |s’)/.test(w);h=r.map(x=>entry(x,se&&!/^(se |s’)/.test(x.e.w))).join('')+links(r[0].e.w)+SRC;remember(r[0].from||r[0].e.w)}
