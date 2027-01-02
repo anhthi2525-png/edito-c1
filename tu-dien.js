@@ -2,7 +2,7 @@
    Trang đưa các hàm cần dùng qua window.EDITO. Dữ liệu nằm ở tu-dien-data.js, chỉ tải khi người học tra từ lần đầu. */
 (()=>{
 const {ALL,TOPICS,esc,norm,strip,spk,say}=window.EDITO;
-const DATA=new URL('tu-dien-data.js',document.currentScript.src).href;
+const DATA=new URL('tu-dien-data.js',document.currentScript.src).href,VERBS=new URL('tu-dien-chia.js',document.currentScript.src).href,SENT=new URL('tu-dien-vidu.js',document.currentScript.src).href;
 const css=document.createElement('style');
 css.textContent=`
 .dfab{position:fixed;right:max(16px,env(safe-area-inset-right));bottom:max(16px,env(safe-area-inset-bottom));z-index:8;border-radius:999px;box-shadow:0 6px 20px #0005;display:inline-flex;gap:8px;align-items:center;min-height:48px}
@@ -39,6 +39,23 @@ css.textContent=`
 .dsrc{font-size:13px;color:var(--mute);margin-top:14px!important}
 .dch{display:flex;gap:8px;flex-wrap:wrap}
 .dtap{cursor:pointer}
+.dvd{margin:12px 0}
+.dvx{display:flex;gap:10px;align-items:center;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--line)}
+.dvx:last-child{border-bottom:0}
+.dvx .dex{margin:0;min-width:0;font-size:16px}.dvx i{display:block;font-style:normal}.dvx span{font-size:15px}.dvx a{color:inherit;font-size:13px;white-space:nowrap}
+.dcj{margin:12px 0 4px}
+.dcj>summary,.dcj details>summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:700}
+.dcj summary::before{content:'▸';margin-right:8px;color:var(--mute)}.dcj details[open]>summary::before,details.dcj[open]>summary::before{content:'▾'}
+.dch2{display:flex;align-items:center;justify-content:space-between;gap:6px 10px;flex-wrap:wrap;margin-bottom:8px}
+.dch2 b{font-size:16px}
+.dgr{display:grid;grid-template-columns:repeat(auto-fit,minmax(168px,1fr));gap:10px}
+.dt{background:var(--bg);border-radius:14px;padding:10px 6px 6px;min-width:0}
+.dt h4{font-size:15px;margin:0 8px 4px;line-height:1.25}.dt h4 small{display:block;font-weight:400;color:var(--mute);font-size:13px}
+.dt button{display:block;width:100%;text-align:left;padding:4px 8px;min-height:32px;border-radius:8px;font-size:15px;line-height:1.35;overflow-wrap:anywhere}
+.dt button:hover,.dt button:focus-visible{background:var(--line)}
+.dt button span{color:var(--mute)}.dt button b{font-weight:700}
+.dt .on{outline:2px solid currentColor;outline-offset:-2px}
+.dcj .hint{margin:8px 0 0}
 body{padding-bottom:72px}
 @media(max-width:640px){
  .dpan{left:0;right:0;bottom:0;width:100%;height:min(76dvh,640px);border-radius:20px 20px 0 0;border-width:1px 0 0;padding-bottom:env(safe-area-inset-bottom)}
@@ -68,8 +85,23 @@ function load(){
       if(f)for(let c of f.split(',')){const top=c[0]==='!';if(top)c=c.slice(1);
         const x=c[0]==='~'?c.slice(1):w.slice(0,w.length-(c.charCodeAt(0)-48))+c.slice(1);add(FORM,x,{e,top})}}
     delete window.DICT_RAW;
+    return Promise.all([loadVerbs(),loadSent()]);
   }).catch(e=>{loading=null;E=null;throw e}));
 }
+// bảng chia nằm ở tệp riêng; tải lỗi thì từ điển vẫn dùng được, chỉ thiếu bảng
+let VB=new Map(),TP=[];
+const loadVerbs=()=>new Promise(ok=>{const s=document.createElement('script');s.src=VERBS;s.onerror=ok;s.onload=()=>{
+  const d=window.DICT_CHIA;if(d){
+    TP=d.t.split('\n').map(l=>{const [end,c]=l.split('\t');return{end,c:c.split('|').map(t=>t?t.split(',').map(x=>x==='-'?[]:x.split('/')):[])}});
+    for(const l of d.v.split('\n')){const m=l.match(/^(.+) (\d+)(\D*)$/);VB.set(m[1],{t:TP[+m[2]],fl:m[3]})}}
+  ok()};document.head.append(s)});
+// câu ví dụ: cũng là tệp riêng, thiếu thì bỏ qua
+let SE=[],SX=new Map();
+const loadSent=()=>new Promise(ok=>{const s=document.createElement('script');s.src=SENT;s.onerror=ok;s.onload=()=>{
+  const d=window.DICT_VIDU;if(d){SE=d.s.split('\n').map(l=>l.split('\t'));
+    for(const l of d.w.split('\n')){const [w,a]=l.split('\t');SX.set(w,a.split(' ').map(x=>parseInt(x,36)))}
+    delete window.DICT_VIDU}
+  ok()};document.head.append(s)});
 const parse=e=>e.p||(e.p=e.b.split('¦').map(b=>{const [h,...g]=b.split('¬'),[pos,gen]=h.split('°');
   return{pos,gen,g:g.map(x=>{const [t,...ex]=x.split('›');return{t,ex:ex.map(y=>y.split('‹'))}})}}));
 const brief=e=>[...new Set([...e.bk.slice(0,1).map(x=>x[2]),...parse(e)[0].g.slice(0,3).map(g=>g.t)])].slice(0,3).join('; ');
@@ -87,6 +119,10 @@ const variants=s=>{const v=[s],a=s.replace(ART,'');if(a!==s)v.push(a);
 function find(s){
   const w=tidy(s);if(!w)return[];
   for(const v of variants(w)){const r=exact(v);if(r.length)return r}
+  // dạng chia ít gặp, không có trong danh sách dạng: dò theo mẫu chia
+  for(const v of variants(w)){const r=[];for(const [b,{t}] of VB){const a=b.slice(0,b.length-t.end.length);
+    if(v.startsWith(a)&&E.has(b)){const x=v.slice(a.length);if(t.c.some(c=>c.some(p=>p.includes(x))))r.push(E.get(b))}}
+    if(r.length)return r.sort((a,b)=>b.fr-a.fr).slice(0,3).map(e=>({e,from:v}))}
   for(const v of variants(w)){const r=PLAIN.get(norm(v));if(r)return r.slice().sort((a,b)=>b.r-a.r).slice(0,3).map(e=>({e}))}
   return[]}
 
@@ -112,6 +148,76 @@ function byMeaning(s){
 function byPrefix(s){const k=norm(s),out=[];for(const [n,a] of PLAIN)if(n.startsWith(k))out.push(...a);
   return out.sort((a,b)=>(b.n===k)-(a.n===k)||b.r-a.r||a.w.length-b.w.length).slice(0,8)}
 
+/* ---------- đọc ----------
+   Luôn đúng một giọng: giọng đang chọn trong phần Cài đặt giọng đọc của trang, dùng chung cho năm trang.
+   Khi trang để "xen kẽ nam và nữ", từ điển vẫn giữ một giọng cho tới khi người học đổi cài đặt. */
+let fixed={};
+const setting=()=>{try{return localStorage.getItem('editoVoiceA2')||''}catch(e){return''}};
+const ready=()=>new Promise(ok=>{const S=speechSynthesis;if(S.getVoices().length)return ok();
+  const t=setTimeout(ok,1500);S.addEventListener('voiceschanged',()=>{clearTimeout(t);ok()},{once:true})});
+async function read(t,l){
+  if(!window.speechSynthesis||typeof window.pickVoice!=='function')return say(t,l);
+  // giọng của máy có thể tải chậm; đọc ngay lúc đó sẽ ra giọng mặc định khác với trang
+  if(!speechSynthesis.getVoices().length)await ready();
+  const k=setting(),f=fixed[l],now=speechSynthesis.getVoices();
+  let v=f&&f.k===k&&now.find(x=>x.voiceURI===f.uri);
+  if(!v){v=window.pickVoice(l);if(!v)return say(t,l);fixed[l]={k,uri:v.voiceURI}}
+  speechSynthesis.cancel();
+  const u=new SpeechSynthesisUtterance(t.replace(/\(.*?\)/g,'').replace(/\s*(=|≠|→|\/)\s*/g,', '));
+  u.voice=v;u.lang=v.lang;u.rate=l==='fr'?.9:1;speechSynthesis.speak(u)}
+
+/* ---------- bảng chia động từ ---------- */
+const SUJ=['je','tu','il/elle','nous','vous','ils/elles'],REF=['me','te','se','nous','vous','se'],IMP=['-toi','-nous','-vous'];
+const TENSES=[['Présent','hiện tại',0],['Passé composé','quá khứ kép',0,0],['Imparfait','quá khứ chưa hoàn thành',1],['Futur simple','tương lai đơn',2],
+  ['Conditionnel présent','điều kiện, hiện tại',4],['Subjonctif présent','giả định, hiện tại',5],['Impératif','mệnh lệnh',7],['Plus-que-parfait','tiền quá khứ',1,1],
+  ['Futur antérieur','tương lai hoàn thành',2,2],['Conditionnel passé','điều kiện, quá khứ',4,4],['Subjonctif passé','giả định, quá khứ',5,5],['Passé simple','quá khứ đơn, dùng khi viết',3]];
+// động từ phản thân mà "se" là tân ngữ gián tiếp: phân từ không đổi
+const INV=/^(plaire|déplaire|complaire|parler|reparler|téléphoner|ressembler|succéder|sourire|rire|nuire|mentir|suffire|demander|imaginer|procurer|permettre|rappeler)$/;
+// tách mục từ thành: phản thân hay không, en/y, động từ, phần còn lại
+function verbOf(e,want){
+  const m=e.w.match(/^(se |s’)?(en |y |l’)?([\p{L}-]+)(.*)$/u);if(!m||!VB.has(m[3]))return null;
+  const ph=!!(m[1]||m[2]||m[4]),P=parse(e);
+  if(ph?!P.some(b=>/động từ|cụm từ|thành ngữ/.test(b.pos)&&!b.gen):!P.some(b=>/động từ/.test(b.pos)))return null;
+  const v=VB.get(m[3]),rest=m[4].trim();
+  return{v:m[3],fl:v.fl,se:!!m[1]||!ph&&(want||v.fl.includes('o')),sw:!ph&&(want||v.fl.includes('p'))&&!v.fl.includes('o'),
+    // nội động từ dùng avoir: phân từ không có dạng giống cái, số nhiều
+    iv:!/[eb]/.test(v.fl)&&(INV.test(m[3])&&!/demander|imaginer|procurer|permettre|rappeler/.test(m[3])||/^(pouvoir|falloir|pleuvoir|être|luire|reluire|dormir)$/.test(m[3])||!ph&&P.some(b=>/nội động từ/.test(b.pos))&&!P.some(b=>/ngoại động từ|^động từ/.test(b.pos))),en:m[1]&&/^(en|y) /.test(m[2]||'')?m[2].trim():'',rest,open:rest.length<4,
+    inv:INV.test(m[3])||!!m[1]&&/^(compte|les |la |le |l’|une? |des |du |\p{L}+(er|ir|re)\b)/u.test(rest)}}
+const cells=(v,i)=>{const {t}=VB.get(v),a=v.slice(0,v.length-t.end.length);return t.c[i].map(c=>c.map(x=>a+x))};
+function table(o,from){
+  const {v,se,en}=o,asp=VB.get(v).fl.includes('h'),el=(w,x,h)=>!h&&/^[aeiouàâäéèêëîïôöûùüœæh]/.test(x)?w.slice(0,-1)+'’':w+' ';
+  const has=[0,1,2].map(i=>cells(v,i)),per=SUJ.map((_,i)=>has.some(c=>c[i]&&c[i].length)),imp=per.filter(Boolean).length===1&&per[2];
+  const [ms,mp,fs,fp]=cells(v,9).map(c=>c[0]),both=o.fl.includes('b'),etre=se||o.fl.includes('e')||both,aux=etre?'être':'avoir';
+  const pp=i=>{if(!etre||imp||se&&o.inv)return ms;const pl=i>2,s=fs===ms+'e'?'(e)':null;if(!fs)return ms;
+    return !s?(pl?mp+'/'+fp:ms+'/'+fs):i===4?ms+s+(mp===ms?'':'(s)'):pl?(mp===ms?ms+'(es)':ms+s+'s'):ms+s};
+  // một ô: đại từ + dạng chia; que trước thức giả định
+  const cell=(i,f,sub,h,tail='')=>{
+    const r=f.map(x=>{const p=!se?'':en?(/e$/.test(REF[i])?REF[i].slice(0,-1)+'’':REF[i]+' ')+en+' ':/e$/.test(REF[i])?el(REF[i],x,h):REF[i]+' ';return p+x+tail});
+    let s=i===0?(se?'je ':el('je',f[0],h)):SUJ[i]+' ';if(imp&&i===2)s='il ';if(sub)s=(/^i/.test(s)?'qu’':'que ')+s;
+    return{s,f:r,say:(s.replace(/\/elles?/,'')+r[0]).replace(/(\S+)\/\S+/g,'$1'),on:!!from&&!tail&&f.some(x=>x===from)}};
+  const rows=([,,i,k])=>{
+    if(k!==undefined){if(!ms)return[];const a=cells(aux,k);return SUJ.map((_,j)=>per[j]?cell(j,[a[j][0]],k===5,0,' '+pp(j)):null).filter(Boolean)}
+    const c=cells(v,i);
+    if(i===7){if(en==='y')return[];return c.map((f,j)=>{if(!f.length)return null;
+      const r=f.map(x=>!se?x:en?(j?x+IMP[j]+'-en':x+'-t’en'):x+IMP[j]);return{s:'',f:r,say:r[0],on:!!from&&f.includes(from)}}).filter(Boolean)}
+    return c.map((f,j)=>f.length?cell(j,f,i===5,asp):null).filter(Boolean)};
+  const box=(n,vi,r)=>r.length?`<div class="dt"><h4><span lang="fr">${n}</span><small>${vi}</small></h4>${r.map(x=>`<button data-say="${esc(x.say)}" lang="fr"${x.on?' class="on"':''}><span>${esc(x.s)}</span><b>${x.f.map(esc).join(' / ')}</b></button>`).join('')}</div>`:'';
+  const all=TENSES.map(t=>[t,rows(t)]),pr=cells(v,8)[0]||[],seP=x=>se?(en?'s’'+en+' ':el('se',x,asp)):'';
+  const on=x=>!!from&&x===from,parts=[];
+  if(pr[0]){const g=seP(pr[0])+pr[0];parts.push({s:'',f:pr.map(x=>seP(x)+x),say:g,on:pr.some(on)},{s:'en ',f:[g],say:'en '+g})}
+  if(ms){const u=[...new Set((o.iv&&(!se||o.inv)?[ms]:[ms,fs,mp,fp]).filter(Boolean))];parts.push(...u.map(x=>({s:'',f:[x],say:x,on:on(x)})))}
+  const more=all.slice(4),hit=!all.slice(0,4).some(x=>x[1].some(r=>r.on))&&(more.some(x=>x[1].some(r=>r.on))||parts.some(r=>r.on));
+  const inf=se?(en?'s’'+en+' ':el('se',v,asp))+v:v;
+  const note=both&&!se?`Có tân ngữ trực tiếp thì dùng <b lang="fr">avoir</b>: <i lang="fr">j’ai ${esc(ms)}…</i>`:etre&&ms&&!imp?`Các thì kép dùng <b lang="fr">être</b>${se&&o.inv?'.':', phân từ hợp giống và số với chủ ngữ.'}`:'';
+  const alt=o.sw?`<button class="chip" data-dse="${se?'':1}" lang="fr">${esc(se?v:el('se',v,asp)+v)}</button>`:'';
+  return `<div class="dch2"><b>Chia động từ <span lang="fr">${esc(inf)}</span></b>${alt}</div>
+   <div class="dgr">${all.slice(0,4).map(([t,r])=>box(t[0],t[1],r)).join('')}</div>${note?`<p class="hint">${note}</p>`:''}
+   <details${hit?' open':''}><summary>Các thì khác</summary><div class="dgr">${more.map(([t,r])=>box(t[0],t[1],r)).join('')}${box('Participes, gérondif','phân từ, động danh từ',parts)}</div></details>`}
+function verbHTML(e,from,want){
+  const o=verbOf(e,want);if(!o)return'';
+  const d=`data-dv="${esc(JSON.stringify([o,from||'']))}"`;
+  return o.open?`<div class="dcj" ${d}>${table(o,from)}</div>`:`<details class="dcj"><summary>Bảng chia ${esc(o.v)}</summary><div ${d}>${table(o,from)}</div></details>`}
+
 /* ---------- hiển thị ---------- */
 let stack=[],view=null;
 const RK='editoTuDien';
@@ -120,16 +226,30 @@ const remember=w=>{try{localStorage.setItem(RK,JSON.stringify([w,...recent().fil
 const row=(e,w)=>`<button class="drow" data-dw="${esc(w||e.w)}"><b lang="fr">${esc(e.w)}</b><span>${esc(brief(e))}</span></button>`;
 const GEN={m:' · giống đực',f:' · giống cái',b:' · giống đực / cái'};
 const links=w=>{const u=encodeURIComponent(w.replace(/’/g,"'"));return `<div class="dln"><a href="https://fr.wiktionary.org/wiki/${encodeURIComponent(w)}" target="_blank" rel="noopener">Wiktionnaire ↗</a><a href="https://www.larousse.fr/dictionnaires/francais/${u}" target="_blank" rel="noopener">Larousse ↗</a><a href="https://translate.google.com/?sl=fr&tl=vi&text=${u}" target="_blank" rel="noopener">Google Dịch ↗</a></div>`};
-const SRC=`<p class="dsrc">Nghĩa và ví dụ lấy từ <a href="https://vi.wiktionary.org" target="_blank" rel="noopener">Wiktionary tiếng Việt</a>, phiên âm và dạng chia từ <a href="http://www.lexique.org" target="_blank" rel="noopener">Lexique</a>, đã rút gọn và bổ sung (<a href="https://creativecommons.org/licenses/by-sa/4.0/deed.vi" target="_blank" rel="noopener">CC BY-SA 4.0</a>).</p>`;
+const SRC=`<p class="dsrc">Nghĩa và ví dụ lấy từ <a href="https://vi.wiktionary.org" target="_blank" rel="noopener">Wiktionary tiếng Việt</a>, phiên âm và dạng chia từ <a href="http://www.lexique.org" target="_blank" rel="noopener">Lexique</a>, bảng chia từ <a href="http://sarrazip.com/dev/verbiste.html" target="_blank" rel="noopener">Verbiste</a> (GNU GPL), câu ví dụ một phần từ <a href="https://tatoeba.org" target="_blank" rel="noopener">Tatoeba</a> (<a href="https://creativecommons.org/licenses/by/2.0/deed.vi" target="_blank" rel="noopener">CC BY 2.0</a>), đã rút gọn và bổ sung (<a href="https://creativecommons.org/licenses/by-sa/4.0/deed.vi" target="_blank" rel="noopener">CC BY-SA 4.0</a>).</p>`;
 const mineHTML=(l,e)=>l.map(x=>`<div class="dme"><small>Trong bài · ${esc(TOPICS[x.t].name)}</small><b lang="fr">${esc(x.fr)}</b>: ${esc(x.vi)}</div>`).join('')+(e?e.bk.filter(b=>b[0]!==LEVEL&&!l.some(x=>x.vi===b[2])).slice(0,2).map(b=>`<div class="dme"><small>Trong Édito ${esc(b[0])}</small><b lang="fr">${esc(b[1])}</b>: ${esc(b[2])}</div>`).join(''):'');
 // câu ví dụ: mỗi từ tiếng Pháp chạm được để tra tiếp
-const entry=({e,from})=>`<div class="dent">${from?`<p class="dform"><b lang="fr">${esc(from)}</b> là một dạng của <b lang="fr">${esc(e.w)}</b></p>`:''}
+const entry=({e,from},want)=>`<div class="dent">${from?`<p class="dform"><b lang="fr">${esc(from)}</b> là một dạng của <b lang="fr">${esc(e.w)}</b></p>`:''}
   <div class="dw"><strong lang="fr">${esc(e.w)}</strong>${e.ipa?`<span class="dipa">/${esc(e.ipa)}/</span>`:''}${spk(e.w)}</div>
   ${mineHTML(mine(e.w),e)}
-  ${parse(e).map(b=>`<p class="dpos">${esc(b.pos[0].toUpperCase()+b.pos.slice(1))}${GEN[b.gen]||''}</p><ol class="dg">${b.g.map(g=>`<li>${esc(g.t)}${g.ex.map(([a,v])=>`<span class="dex"><i lang="fr">${esc(a)}</i>: ${esc(v||'')}</span>`).join('')}</li>`).join('')}</ol>`).join('')}</div>`;
+  ${meanings(e,from,want===true)}</div>`;
+const block=b=>`<p class="dpos">${esc(b.pos[0].toUpperCase()+b.pos.slice(1))}${GEN[b.gen]||''}</p><ol class="dg">${b.g.map(g=>`<li>${esc(g.t)}${g.ex.map(([a,v])=>`<span class="dex"><i lang="fr">${esc(a)}</i>: ${esc(v||'')}</span>`).join('')}</li>`).join('')}</ol>`;
+// động từ: nghĩa ngắn rồi tới bảng chia ngay, nghĩa đầy đủ ở dưới. Từ vừa là danh từ vừa là động từ (bouche, devoir): bảng đứng trước phần động từ.
+// in đậm từ đang tra trong câu, kể cả khi đã chia
+function mark(f,e){
+  const parts=e.w.replace(/^(se |s’|le |la |les |l’|un |une |des )/,'').split(' ').filter(x=>x.length>2||e.w.length<4);
+  const same=t=>{const w=tidy(t);return !!w&&(parts.includes(w)||exact(w).some(x=>x.e===e||parts.length&&/ |’/.test(e.w)&&parts.includes(x.e.k)))};
+  return f.split(/([\p{L}\p{M}]+(?:-[\p{L}\p{M}]+)*’?)/u).map((t,i)=>i%2&&same(t)?`<b>${esc(t)}</b>`:esc(t)).join('')}
+function exHTML(e,n){
+  const a=(SX.get(e.k)||[]).slice(0,n).map(i=>SE[i]).filter(Boolean);if(!a.length)return'';
+  return `<div class="dvd"><p class="dpos">Câu ví dụ</p>${a.map(([f,v,t])=>`<div class="dvx"><div class="dex"><i lang="fr">${mark(f,e)}</i><span>${esc(v)}${t?` <a href="https://tatoeba.org/vi/sentences/show/${esc(t)}" target="_blank" rel="noopener">Tatoeba ↗</a>`:''}</span></div>${spk(f)}</div>`).join('')}</div>`}
+function meanings(e,from,want){
+  const P=parse(e),t=verbHTML(e,from,want);if(!t)return block(P[0])+exHTML(e,3)+P.slice(1).map(block).join('');
+  const k=Math.max(0,P.findIndex(b=>/động từ/.test(b.pos))),v=P[k];
+  return P.slice(0,k).map(block).join('')+`<p><b>${esc(v.pos[0].toUpperCase()+v.pos.slice(1))}:</b> ${esc(v.g.slice(0,3).map(g=>g.t).join('; '))}</p>`+exHTML(e,2)+t+P.slice(k).map(block).join('')}
 function showWord(s){
   const w=tidy(s),r=find(s);let h='';
-  if(r.length){h=r.map(entry).join('')+links(r[0].e.w)+SRC;remember(r[0].from||r[0].e.w)}
+  if(r.length){const se=/^(se |s’)/.test(w);h=r.map(x=>entry(x,se&&!/^(se |s’)/.test(x.e.w))).join('')+links(r[0].e.w)+SRC;remember(r[0].from||r[0].e.w)}
   else{const m=mine(w);const parts=w.split(/[\s’]+/).filter(x=>x.length>1&&find(x).length);
     h=`<div class="dw"><strong lang="fr">${esc(w)}</strong>${spk(w)}</div>${mineHTML(m)}`;
     if(!m.length)h+=`<p>Từ điển chưa có mục này.</p>`;
@@ -138,7 +258,7 @@ function showWord(s){
   body.innerHTML=h}
 function showSearch(s){
   const t=s.trim();
-  if(!t){const r=recent();body.innerHTML=(r.length?`<h3>Tra gần đây</h3><div class="dch">${r.map(w=>`<button class="chip" lang="fr" data-dw="${esc(w)}">${esc(w)}</button>`).join('')}</div>`:'')+`<h3>Cách tra</h3><p>Gõ từ tiếng Pháp, kể cả dạng đã chia như <i lang="fr">allait</i> hay <i lang="fr">chevaux</i>. Không cần gõ dấu.</p><p>Gõ tiếng Việt để tìm từ tiếng Pháp tương ứng.</p><p>Trong hội thoại, đoạn văn, câu ví dụ: chạm vào một từ, hoặc bôi đen cụm từ rồi bấm nút 📖.</p>`+SRC;return}
+  if(!t){const r=recent();body.innerHTML=(r.length?`<h3>Tra gần đây</h3><div class="dch">${r.map(w=>`<button class="chip" lang="fr" data-dw="${esc(w)}">${esc(w)}</button>`).join('')}</div>`:'')+`<h3>Cách tra</h3><p>Gõ từ tiếng Pháp, kể cả dạng đã chia như <i lang="fr">allait</i> hay <i lang="fr">chevaux</i>. Không cần gõ dấu.</p><p>Mở một động từ là thấy ngay bảng chia. Chạm vào một dạng để nghe đọc.</p><p>Gõ tiếng Việt để tìm từ tiếng Pháp tương ứng.</p><p>Trong hội thoại, đoạn văn, câu ví dụ: chạm vào một từ, hoặc bôi đen cụm từ rồi bấm nút 📖.</p>`+SRC;return}
   const w=tidy(t),fr=isVi(t)&&!E.has(w)?[]:byPrefix(w),ex=isVi(t)&&!E.has(w)?[]:find(t).filter(x=>!fr.includes(x.e)||x.from),vi=byMeaning(t);
   const f=[...ex.map(x=>row(x.e,x.from)),...fr.filter(e=>!ex.some(x=>x.e===e)).map(e=>row(e))].slice(0,8);
   const sec=[f.length?`<h3>Từ tiếng Pháp</h3>${f.join('')}`:'',vi.length?`<h3>Theo nghĩa tiếng Việt</h3>${vi.map(e=>row(e)).join('')}`:''];
@@ -162,7 +282,8 @@ let tm;q.oninput=()=>{clearTimeout(tm);tm=setTimeout(()=>{if(view&&view.word){vi
 el('dForm').onsubmit=e=>{e.preventDefault();clearTimeout(tm);const s=q.value.trim();if(!s)return;
   load().then(()=>{const w=tidy(s);if(isVi(s)&&!E.has(w)||!find(s).length&&(!/[ ’]/.test(w)||byMeaning(s).length))render({s});else{if(view&&view.word&&view.s===tidy(s))return;if(view&&!view.word)view.s=s;go({word:true,s:tidy(s)})}if(matchMedia('(hover:none)').matches)q.blur()}).catch(()=>render({s}))};
 pan.addEventListener('click',e=>{
-  const s=e.target.closest('[data-say]');if(s)return say(s.dataset.say,s.dataset.lang||'fr');
+  const s=e.target.closest('[data-say]');if(s)return read(s.dataset.say,s.dataset.lang||'fr');
+  const a=e.target.closest('[data-dse]');if(a){const d=a.closest('[data-dv]'),[o,f]=JSON.parse(d.dataset.dv);o.se=!!a.dataset.dse;d.innerHTML=table(o,f);d.dataset.dv=JSON.stringify([o,f]);d.querySelector('[data-dse]').focus();return}
   const b=e.target.closest('[data-dw]');if(b)return go({word:true,s:b.dataset.dw});
   const ex=e.target.closest('.dex i');if(ex){const w=wordAt(e);if(w)go({word:true,s:w})}});
 // phím bấm trong khung từ điển không được điều khiển trò chơi phía sau
